@@ -9,9 +9,9 @@ Last reviewed: 2026-11-28 · commit `cfb4b27`
 ```mermaid
 flowchart LR
   V["Visitor opens /"] --> LOAD["useStoredState: read localStorage testimonials-v2"]
-  LOAD --> VALID{"parseQuotes: valid JSON array?"}
-  VALID -->|"no or empty"| SEED["use SEED: one Sample client in Review"]
-  VALID -->|yes| KEEP["keep valid rows; drop bad shape, unknown state, duplicate id, legacy Alex sample"]
+  LOAD --> VALID{"parseQuotes result"}
+  VALID -->|"null: nothing stored, bad JSON, not an array, or only the old Alex sample"| SEED["use SEED: one Sample client in Review"]
+  VALID -->|"array, even empty (all rows deleted stays empty)"| KEEP["keep valid rows; drop bad shape, unknown state, duplicate id, legacy Alex sample"]
   SEED --> UI["list with search and filter All / Featured / Review / Archive"]
   KEEP --> UI
   UI --> ADD["add form: createQuote strips invisible chars, author max 80, quote max 600"]
@@ -26,16 +26,16 @@ flowchart LR
   MCP["POST /api/mcp (edge)"] --> RPC["handleRpc: initialize, ping, tools/list, tools/call get_app_info"]
   RPC -->|"bad JSON"| E1["400 Parse error"]
   RPC -->|"unknown tool or method"| E2["JSON-RPC error"]
-  SENTRY["errors only, personal data scrubbed"] -.-> UI
+  SENTRY["errors only; beforeSend drops request, user, breadcrumbs, extra; strips query and hash"] -.-> UI
 ```
 
 Sources: `app/page.tsx`, `lib/testimonials.ts`, `lib/use-stored-state.ts`, `app/api/mcp/route.ts`, `lib/mcp.ts`, `lib/sentry.ts`, `instrumentation.ts`, `instrumentation-client.ts`, `lib/site.ts`, `PRODUCT.md`
 
 ข้อเท็จจริงจากโค้ด:
 
-- ข้อมูลทั้งหมดอยู่ใน `localStorage` ของเบราว์เซอร์ที่ใช้เท่านั้น ล้าง site data แล้วรายการหาย ไม่มีการ sync
+- ข้อมูลทั้งหมดอยู่ใน `localStorage` ของเบราว์เซอร์ที่ใช้เท่านั้น ล้าง site data แล้วรายการหาย ไม่ sync ข้ามเบราว์เซอร์หรืออุปกรณ์ (แท็บอื่นของเบราว์เซอร์เดียวกันเห็นการเปลี่ยนแปลงผ่าน `storage` event)
 - ตัวอย่างเริ่มต้นเป็น "Sample client" สถานะ Review (ไม่ใช่ quote ของ Alex ที่ `PRODUCT.md` ยังเขียนอยู่) และไม่เข้า embed
-- Sentry ส่งเฉพาะ error เมื่อมี `NEXT_PUBLIC_SENTRY_DSN`; ค่านี้ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
+- ข้อมูลรายการไม่ออกจากเบราว์เซอร์ ยกเว้นรายงาน error ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`beforeSend` ลบ request, user, breadcrumbs, extra, ตัด query/hash ใน URL และข้อความ error, ไม่ส่ง performance transaction); ค่านี้ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
 - การ deploy: `PRODUCT.md` (2026-10-23) บอกว่า Git link ของ Vercel ยังชี้ไป repo เก่า ทำให้ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
 
 ## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
