@@ -1,0 +1,71 @@
+# 01 — Business process (As-Is / To-Be)
+
+marketing-testimonials-web คือเว็บ Next.js ที่ให้ฟรีแลนซ์เก็บคำรับรองลูกค้า (testimonial) เป็นรายการในเบราว์เซอร์ของตัวเอง จัดสถานะ Featured / Review / Archive แล้วคัดลอก HTML ฝังของรายการ Featured ไปวางบนเว็บอื่น ไม่มีบัญชีผู้ใช้และไม่มีฐานข้อมูลฝั่งเซิร์ฟเวอร์ มีเพียง endpoint `/api/mcp` ที่ตอบข้อมูลแอปแบบ stateless
+
+Last reviewed: 2026-11-28 · commit `cfb4b27`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart LR
+  V["Visitor opens /"] --> LOAD["useStoredState: read localStorage testimonials-v2"]
+  LOAD --> VALID{"parseQuotes: valid JSON array?"}
+  VALID -->|"no or empty"| SEED["use SEED: one Sample client in Review"]
+  VALID -->|yes| KEEP["keep valid rows; drop bad shape, unknown state, duplicate id, legacy Alex sample"]
+  SEED --> UI["list with search and filter All / Featured / Review / Archive"]
+  KEEP --> UI
+  UI --> ADD["add form: createQuote strips invisible chars, author max 80, quote max 600"]
+  ADD -->|"blank after cleaning"| ERR["show form error, nothing saved"]
+  ADD -->|ok| SAVE["setItem localStorage + notify other tabs via storage event"]
+  UI --> EDIT["change state or remove row (Undo window)"]
+  EDIT --> SAVE
+  SAVE -->|"storage blocked or full"| MEM["keep in memory for this page view only"]
+  UI --> EMBED["featuredEmbedHtml: escaped figure markup, Sample client excluded"]
+  EMBED --> COPY["Copy embed HTML: navigator.clipboard.writeText"]
+  COPY -->|"clipboard blocked"| MSG["show message instead"]
+  MCP["POST /api/mcp (edge)"] --> RPC["handleRpc: initialize, ping, tools/list, tools/call get_app_info"]
+  RPC -->|"bad JSON"| E1["400 Parse error"]
+  RPC -->|"unknown tool or method"| E2["JSON-RPC error"]
+  SENTRY["errors only, personal data scrubbed"] -.-> UI
+```
+
+Sources: `app/page.tsx`, `lib/testimonials.ts`, `lib/use-stored-state.ts`, `app/api/mcp/route.ts`, `lib/mcp.ts`, `lib/sentry.ts`, `instrumentation.ts`, `instrumentation-client.ts`, `lib/site.ts`, `PRODUCT.md`
+
+ข้อเท็จจริงจากโค้ด:
+
+- ข้อมูลทั้งหมดอยู่ใน `localStorage` ของเบราว์เซอร์ที่ใช้เท่านั้น ล้าง site data แล้วรายการหาย ไม่มีการ sync
+- ตัวอย่างเริ่มต้นเป็น "Sample client" สถานะ Review (ไม่ใช่ quote ของ Alex ที่ `PRODUCT.md` ยังเขียนอยู่) และไม่เข้า embed
+- Sentry ส่งเฉพาะ error เมื่อมี `NEXT_PUBLIC_SENTRY_DSN`; ค่านี้ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
+- การ deploy: `PRODUCT.md` (2026-10-23) บอกว่า Git link ของ Vercel ยังชี้ไป repo เก่า ทำให้ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
+
+## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
+
+```mermaid
+flowchart LR
+  V["Visitor opens /"] --> LOAD["useStoredState: read localStorage testimonials-v2"]
+  LOAD --> UI["list with search and filter"]
+  UI --> ADD["add form with validation"]
+  UI --> EDIT["edit quote text in place (P1)"]
+  UI --> STATE["change state or remove"]
+  ADD --> SAVE["localStorage"]
+  EDIT --> SAVE
+  STATE --> SAVE
+  UI --> EMBED["copy embed HTML of Featured"]
+  SMOKE["Playwright smoke: add, re-state, remove (P2)"] -.-> UI
+  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9)"]
+```
+
+Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy state
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | quote แก้ข้อความไม่ได้ (เพิ่ม/เปลี่ยนสถานะ/ลบเท่านั้น) → แก้ข้อความในที่เดิม | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
+| G2 | ไม่มี Playwright smoke test (มี vitest + CI) → smoke add / re-state / remove | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G3 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9 [ต้องยืนยัน] |
+
+## Open questions
+
+- Vercel Git link ของโปรเจกต์นี้ถูกเชื่อมกับ repo ปัจจุบันแล้วหรือยัง (PRODUCT.md ลงวันที่ 2026-10-23)
+- `PRODUCT.md` §What works today ข้อ 1 ยังเขียนว่ามี seed quote ของ Alex แต่โค้ดใช้ Sample client (Review) ควรแก้เอกสาร
