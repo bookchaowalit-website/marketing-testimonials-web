@@ -36,7 +36,7 @@ Sources: `app/page.tsx`, `lib/testimonials.ts`, `lib/use-stored-state.ts`, `app/
 - ข้อมูลทั้งหมดอยู่ใน `localStorage` ของเบราว์เซอร์ที่ใช้เท่านั้น ล้าง site data แล้วรายการหาย ไม่ sync ข้ามเบราว์เซอร์หรืออุปกรณ์ (แท็บอื่นของเบราว์เซอร์เดียวกันเห็นการเปลี่ยนแปลงผ่าน `storage` event)
 - ตัวอย่างเริ่มต้นเป็น "Sample client" สถานะ Review (ไม่ใช่ quote ของ Alex ที่ `PRODUCT.md` ยังเขียนอยู่) และไม่เข้า embed
 - ข้อมูลรายการไม่ออกจากเบราว์เซอร์ ยกเว้นรายงาน error ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`beforeSend` ลบ request, user, breadcrumbs, extra, ตัด query/hash ใน URL และข้อความ error, ไม่ส่ง performance transaction); ค่านี้ตั้งบน Vercel จริงหรือไม่ [ต้องยืนยัน]
-- การ deploy: `PRODUCT.md` (2026-10-23) บอกว่า Git link ของ Vercel ยังชี้ไป repo เก่า ทำให้ push ไป main ไม่ deploy; สถานะวันนี้ [ต้องยืนยัน]
+- การ deploy: production = cfb4b27 ผ่าน Vercel Git (ตรวจกับ Vercel API 2026-11-28); main HEAD e537b76 นำหน้าเฉพาะ commit ใน docs/ (PRODUCT.md 2026-10-23 ที่ว่า Git link ชี้ repo เก่า ล้าสมัยแล้ว)
 
 ## To-Be (docs/UPGRADE-PLAN.md และ PRODUCT.md)
 
@@ -52,7 +52,7 @@ flowchart LR
   STATE --> SAVE
   UI --> EMBED["copy embed HTML of Featured"]
   SMOKE["Playwright smoke: add, re-state, remove (P2)"] -.-> UI
-  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9)"]
+  PUSH["push to main"] --> DEPLOY["Vercel Git deploy (owner action D9 done 2026-11-28)"]
 ```
 
 Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy state
@@ -63,9 +63,8 @@ Sources: `docs/UPGRADE-PLAN.md` §Backlog, `PRODUCT.md` §Live URL and deploy st
 |---|---|---|---|---|
 | G1 | quote แก้ข้อความไม่ได้ (เพิ่ม/เปลี่ยนสถานะ/ลบเท่านั้น) → แก้ข้อความในที่เดิม | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
 | G2 | ไม่มี Playwright smoke test (มี vitest + CI) → smoke add / re-state / remove | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
-| G3 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9 [ต้องยืนยัน] |
+| G3 | push ไป main ไม่ deploy (Vercel Git link ชี้ repo เก่า ตาม PRODUCT.md 2026-10-23) → push = deploy | done | owner | `PRODUCT.md` §Live URL and deploy state, owner action D9; Vercel API 2026-11-28: project `bookchaowalit-testimonials-frontend` Git link → `bookchaowalit-website/marketing-testimonials-web`, production branch `main` |
 
 ## Open questions
 
-- Vercel Git link ของโปรเจกต์นี้ถูกเชื่อมกับ repo ปัจจุบันแล้วหรือยัง (PRODUCT.md ลงวันที่ 2026-10-23)
 - `PRODUCT.md` §What works today ข้อ 1 ยังเขียนว่ามี seed quote ของ Alex แต่โค้ดใช้ Sample client (Review) ควรแก้เอกสาร
