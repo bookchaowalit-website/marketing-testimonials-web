@@ -33,11 +33,7 @@ A freelancer curating a few client quotes for their own site, and a portfolio vi
 ## Live URL and deploy state
 
 - Live: https://testimonials.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-testimonials-frontend` is deployed by CLI only. Its Git link names the old
-  repository (`bookchaowalit/bookchaowalit-testimonials-frontend`), so a push to `main` does not deploy. The last
-  production deploy is the CVE patch (2026-10-23 12:29, CLI, commit e6bce26); later commits (tests, Sentry, canonical
-  origin and a11y fixes) stay undeployed until the coordinator's next deploy (Vercel's daily deploy quota was used up on
-  2026-10-23) or the owner reconnects Vercel Git to this repository (owner action D9).
+- The Vercel project `bookchaowalit-testimonials-frontend` is Git-linked to this repository (production branch `main`), so a push to `main` starts a production deploy (production updates once the build succeeds) (verified 2026-11-28 via the Vercel API). Production was at commit cfb4b27 (deployed via Vercel Git; main HEAD e537b76 was ahead only by `docs/` commits) on that date.
 - `NEXT_PUBLIC_SENTRY_DSN` is set on the Vercel project (Sentry project `marketing-testimonials-web`, org
   `personal-yu0`); it takes effect on the next deploy.
 

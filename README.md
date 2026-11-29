@@ -4,7 +4,7 @@ A browser-only "proof room" for client quotes: add a quote with author and state
 and re-state the contact sheet, remove quotes, and copy static, escaped embed HTML of the Featured ones. Quotes live in
 this browser's `localStorage`; nothing is published or collected from clients.
 
-Live: https://testimonials.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://testimonials.bookchaowalit.com (Vercel Git deploy: a push to `main` starts a deploy; see `PRODUCT.md`).
 
 ## What it does
 
